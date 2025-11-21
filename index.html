@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>8時間蓄尿 CCr計算ツール</title>
+    <style>
+        body {
+            font-family: 'Hiragino Kaku Gothic ProN', 'メイリオ', Meiryo, sans-serif;
+            background-color: #f0f4f8;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background-color: #ffffff;
+            padding: 25px 35px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #1a3a6e;
+            text-align: center;
+            font-size: 1.5em;
+            margin-bottom: 10px;
+        }
+        .description {
+            font-size: 0.9em;
+            color: #555;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #333;
+        }
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 1.1em;
+            box-sizing: border-box;
+        }
+        /* スピナー（矢印）を非表示にする */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            background-color: #2a64b4;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #215091;
+        }
+        .result-area {
+            margin-top: 25px;
+            padding: 20px;
+            background-color: #e6f3ff;
+            border: 1px solid #b3d9ff;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #1a3a6e;
+            display: none; /* 初期状態では非表示 */
+        }
+        .notes {
+            margin-top: 30px;
+            font-size: 0.85em;
+            color: #666;
+        }
+        .notes h2 {
+            font-size: 1.1em;
+            color: #1a3a6e;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 5px;
+            margin-bottom: 10px;
+        }
+        .notes ul {
+            padding-left: 20px;
+            line-height: 1.6;
+        }
+        .formula {
+            font-family: 'Times New Roman', Times, serif;
+            background: #eee;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+            text-align: center;
+            font-size: 1.1em;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>8時間蓄尿に基づくCCr計算ツール</h1>
+        <p class="description">ICU患者の腎排泄能評価のため、8時間蓄尿の結果から体表面積未補正のCCrを計算します。</p>
+
+        <div class="input-group">
+            <label for="serumCr">血清クレアチニン (sCr) [mg/dL]</label>
+            <input type="number" id="serumCr" placeholder="例: 0.8">
+        </div>
+
+        <div class="input-group">
+            <label for="urineCr">尿中クレアチニン (uCr) [mg/dL]</label>
+            <input type="number" id="urineCr" placeholder="例: 50">
+        </div>
+
+        <div class="input-group">
+            <label for="urineVolume">8時間蓄尿量 (V) [mL]</label>
+            <input type="number"id="urineVolume" placeholder="例: 800">
+        </div>
+
+        <button onclick="calculateCCr()">計算する</button>
+
+        <div id="result" class="result-area"></div>
+
+        <div class="notes">
+            <h2>留意事項</h2>
+            <ul>
+                <li>本ツールは体表面積による補正を行いません。薬剤投与設計など、実際の腎排泄能の評価に用いることを想定しています。</li>
+                <li>血清Cr値は、腎機能が変動している場合、蓄尿期間の中間点に近い時点での測定値や、期間前後の平均値を用いることが推奨されます。</li>
+                <li>急性腎障害（AKI）など腎機能が不安定な場合は、結果の解釈に注意し、繰り返し評価することが重要です。</li>
+            </ul>
+            <h2>計算式</h2>
+            <div class="formula">
+                CCr (mL/min) = [ 尿中Cr (mg/dL) × 8時間尿量 (mL) ] ÷ [ 血清Cr (mg/dL) × 480 (分) ]
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function calculateCCr() {
+            // 1. 入力値の取得
+            const serumCr = parseFloat(document.getElementById('serumCr').value);
+            const urineCr = parseFloat(document.getElementById('urineCr').value);
+            const urineVolume = parseFloat(document.getElementById('urineVolume').value);
+            const resultDiv = document.getElementById('result');
+
+            // 2. 入力値の検証
+            if (isNaN(serumCr) || isNaN(urineCr) || isNaN(urineVolume) || serumCr <= 0 || urineCr < 0 || urineVolume < 0) {
+                resultDiv.innerHTML = "エラー: 有効な数値をすべて入力してください。";
+                resultDiv.style.display = 'block';
+                resultDiv.style.color = '#d9534f'; // エラーメッセージは赤色に
+                resultDiv.style.backgroundColor = '#f2dede';
+                resultDiv.style.borderColor = '#ebccd1';
+                return;
+            }
+
+            // 3. CCrの計算
+            const collectionTimeInMinutes = 480; // 8時間 = 480分
+            const ccr = (urineCr * urineVolume) / (serumCr * collectionTimeInMinutes);
+
+            // 4. 結果の表示
+            resultDiv.innerHTML = `計算結果: CCr ≈ <strong>${ccr.toFixed(2)}</strong> mL/min`;
+            resultDiv.style.display = 'block';
+            // スタイルを成功時のものに戻す
+            resultDiv.style.color = '#1a3a6e';
+            resultDiv.style.backgroundColor = '#e6f3ff';
+            resultDiv.style.borderColor = '#b3d9ff';
+        }
+    </script>
+
+</body>
+</html>
